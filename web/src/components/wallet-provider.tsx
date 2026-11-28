@@ -5,11 +5,12 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
 import { ONYX_CHAIN_ID, gnoscanTxUrl } from "@/lib/gno-config";
-import { getAdena } from "@/lib/adena";
+import { type AdenaProvider, getAdena } from "@/lib/adena";
 import {
   fetchAccountBalanceUgnot,
   fetchCreditScoreLive,
@@ -21,6 +22,7 @@ interface WalletContextValue {
   balanceUgnot: number | null;
   creditScore: { score: number; tier: string } | null;
   hasAdena: boolean;
+  adenaChecked: boolean;
   isConnecting: boolean;
   connect: () => Promise<void>;
   disconnect: () => void;
@@ -36,6 +38,7 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [hasAdena, setHasAdena] = useState(false);
+  const [adenaChecked, setAdenaChecked] = useState(false);
   const [address, setAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<string | null>(null);
   const [balanceUgnot, setBalanceUgnot] = useState<number | null>(null);
@@ -44,6 +47,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     tier: string;
   } | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
+  const listenersAttachedRef = useRef(false);
+  const addressRef = useRef<string | null>(null);
+  addressRef.current = address;
 
   const loadOnChainAccount = useCallback(async (addr: string) => {
     try {
@@ -57,6 +63,30 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       // Keep previous values if transient RPC error occurs
     }
   }, []);
+
+  const attachListeners = useCallback(
+    (adena: AdenaProvider) => {
+      if (listenersAttachedRef.current) return;
+      listenersAttachedRef.current = true;
+      adena.On?.("changedAccount", async (newAddr: string) => {
+        if (newAddr) {
+          setAddress(newAddr);
+          await loadOnChainAccount(newAddr);
+        } else {
+          setAddress(null);
+          setBalanceUgnot(null);
+          setCreditScore(null);
+        }
+      });
+      adena.On?.("changedNetwork", async (newChain: string) => {
+        setChainId(newChain || null);
+        if (addressRef.current) {
+          await loadOnChainAccount(addressRef.current);
+        }
+      });
+    },
+    [loadOnChainAccount]
+  );
 
   const refreshAccount = useCallback(async () => {
     const adena = getAdena();
@@ -74,43 +104,75 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, [address, loadOnChainAccount]);
 
   useEffect(() => {
-    const detect = () => {
-      const adena = getAdena();
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const startedAt = Date.now();
+
+    const detectAdena = (): boolean => {
+      const adena =
+        typeof window !== "undefined" ? window.adena : undefined;
       if (adena) {
         setHasAdena(true);
-        adena.On?.("changedAccount", async (newAddr: string) => {
-          if (newAddr) {
-            setAddress(newAddr);
-            await loadOnChainAccount(newAddr);
-          } else {
-            setAddress(null);
-            setBalanceUgnot(null);
-            setCreditScore(null);
-          }
-        });
-        adena.On?.("changedNetwork", async (newChain: string) => {
-          setChainId(newChain || null);
-          if (address) {
-            await loadOnChainAccount(address);
-          }
-        });
+        setAdenaChecked(true);
+        attachListeners(adena);
+        if (intervalId !== null) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+        return true;
       }
+      return false;
     };
-    detect();
-    const timer = setTimeout(detect, 500);
-    return () => clearTimeout(timer);
-  }, [address, loadOnChainAccount]);
+
+    if (!detectAdena()) {
+      intervalId = setInterval(() => {
+        if (detectAdena()) return;
+        if (Date.now() - startedAt >= 3000) {
+          setAdenaChecked(true);
+          if (intervalId !== null) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
+        }
+      }, 200);
+    }
+
+    const handleWindowCheck = () => {
+      detectAdena();
+    };
+
+    window.addEventListener("load", handleWindowCheck);
+    window.addEventListener("focus", handleWindowCheck);
+
+    return () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+      }
+      window.removeEventListener("load", handleWindowCheck);
+      window.removeEventListener("focus", handleWindowCheck);
+    };
+  }, [attachListeners]);
 
   const connect = useCallback(async () => {
-    const adena = getAdena();
+    const adena =
+      typeof window !== "undefined" ? window.adena : undefined;
     if (!adena) {
+      setHasAdena(false);
+      setAdenaChecked(true);
       toast.error("Adena Wallet not detected", {
         description: "Install the Adena browser extension to sign transactions.",
+        action: {
+          label: "Install Adena",
+          onClick: () => window.open("https://adena.app", "_blank", "noopener"),
+        },
       });
       return;
     }
 
+    setHasAdena(true);
+    setAdenaChecked(true);
+    attachListeners(adena);
     setIsConnecting(true);
+
     try {
       await adena.AddEstablish("CirclePot");
       const acct = await adena.GetAccount();
@@ -136,7 +198,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsConnecting(false);
     }
-  }, [loadOnChainAccount]);
+  }, [attachListeners, loadOnChainAccount]);
 
   const disconnect = useCallback(() => {
     setAddress(null);
@@ -192,6 +254,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         balanceUgnot,
         creditScore,
         hasAdena,
+        adenaChecked,
         isConnecting,
         connect,
         disconnect,

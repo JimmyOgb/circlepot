@@ -23,6 +23,7 @@ export function SiteHeader() {
     address,
     balanceUgnot,
     hasAdena,
+    adenaChecked,
     isConnecting,
     connect,
     disconnect,
@@ -89,10 +90,10 @@ export function SiteHeader() {
                 Disconnect
               </Button>
             </>
-          ) : hasAdena ? (
+          ) : !adenaChecked || hasAdena ? (
             <Button onClick={connect} disabled={isConnecting} size="sm">
               <WalletIcon data-icon="inline-start" />
-              {isConnecting ? "Connecting…" : "Connect Adena"}
+              {isConnecting ? "Connecting…" : "Connect Wallet"}
             </Button>
           ) : (
             <Button variant="outline" size="sm" asChild>
