@@ -118,7 +118,7 @@ export async function callCreateCircle(
     contributionUgnot: number;
     bondUgnot: number;
     maxMembers: number;
-    cycleBlocks: number;
+    frequency: "daily" | "weekly" | "monthly";
   }
 ): Promise<string> {
   return executeMsgCall({
@@ -129,7 +129,7 @@ export async function callCreateCircle(
       String(input.contributionUgnot),
       String(input.bondUgnot),
       String(input.maxMembers),
-      String(input.cycleBlocks),
+      input.frequency,
     ],
     sendUgnot: input.bondUgnot,
   });

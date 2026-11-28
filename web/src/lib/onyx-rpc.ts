@@ -1,7 +1,4 @@
-import {
-  CIRCLEPOT_REALM_PATH,
-  ONYX_RPC_URL,
-} from "./gno-config";
+import { CIRCLEPOT_REALM_PATH, ONYX_RPC_URL } from "./gno-config";
 
 export type CircleStatus = "OPEN" | "ACTIVE" | "COMPLETED";
 
@@ -9,11 +6,20 @@ export interface CircleSummary {
   id: number;
   name: string;
   status: CircleStatus;
+  frequency: string;
   currentRound: number;
   maxMembers: number;
   contributionUgnot: number;
   bondUgnot: number;
+  escrowUgnot: number;
   memberCount: number;
+}
+
+export interface PayoutScheduleRow {
+  round: number;
+  slot: number;
+  member: string;
+  status: "Paid Out" | "Up Next" | "Upcoming" | "Open";
 }
 
 export interface CircleMemberRow {
@@ -30,6 +36,7 @@ export interface PayoutRow {
   round: number;
   recipient: string;
   amountUgnot: number;
+  timestamp: number;
   height: number;
   slashed: number;
 }
@@ -39,13 +46,19 @@ export interface CircleDetail {
   name: string;
   status: CircleStatus;
   creator: string;
+  frequency: string;
+  cycleSeconds: number;
   contributionUgnot: number;
   bondUgnot: number;
+  escrowUgnot: number;
   memberCount: number;
   maxMembers: number;
   currentRound: number;
-  roundDeadline: number | null;
-  blocksRemaining: number | null;
+  currentRecipient: string | null;
+  roundStartUnix: number | null;
+  roundDeadlineUnix: number | null;
+  secondsRemaining: number | null;
+  schedule: PayoutScheduleRow[];
   members: CircleMemberRow[];
   payouts: PayoutRow[];
 }
@@ -158,7 +171,6 @@ export async function fetchAccountBalanceUgnot(address: string): Promise<number>
   }
   const raw = await abciQuery(`bank/balances/${address}`, "");
   if (!raw) return 0;
-  // Format from gno bank/balances is typically "100000000ugnot" or JSON
   const trimmed = raw.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
@@ -172,7 +184,7 @@ export async function fetchAccountBalanceUgnot(address: string): Promise<number>
         return match ? Number(match[1]) : 0;
       }
     } catch {
-      // fall through to regex
+      // fall through
     }
   }
   const match = trimmed.match(/(\d+)ugnot/);
@@ -187,7 +199,6 @@ export async function fetchCreditScoreLive(
   }
   const expr = `${CIRCLEPOT_REALM_PATH}.GetCreditScore("${address}")`;
   const raw = await abciQuery("vm/qeval", expr);
-  // Output format: "(300 int64)\n(\"New\" string)"
   const scoreMatch = raw.match(/\((-?\d+)\s+int64\)/);
   const tierMatch = raw.match(/\("([^"]+)"\s+string\)/);
   return {
@@ -201,7 +212,6 @@ function unescapeMarkdownInline(s: string): string {
 }
 
 function splitMarkdownRow(line: string): string[] {
-  // Split on unescaped pipes
   const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   const cells: string[] = [];
   let current = "";
@@ -239,26 +249,25 @@ export function parseHomeMarkdown(md: string): {
       section = "scoreboard";
       continue;
     }
-    if (!line.startsWith("|")) continue;
-    if (line.includes("|---")) continue;
+    if (!line.startsWith("|") || line.includes("|---")) continue;
 
     const cells = splitMarkdownRow(line);
-    if (section === "circles" && cells.length >= 7) {
-      // Header row check
+    if (section === "circles" && cells.length >= 9) {
       if (cells[0] === "ID") continue;
-      // [#1](/r/...:circle/1)
       const idMatch = cells[0].match(/#(\d+)/);
       if (!idMatch) continue;
-      const [roundStr, maxStr] = cells[3].split("/");
-      const [memCountStr] = cells[6].split("/");
+      const [roundStr, maxStr] = cells[4].split("/");
+      const [memCountStr] = cells[8].split("/");
       circles.push({
         id: Number.parseInt(idMatch[1], 10),
         name: unescapeMarkdownInline(cells[1]),
         status: cells[2] as CircleStatus,
+        frequency: cells[3],
         currentRound: Number.parseInt(roundStr, 10) || 0,
         maxMembers: Number.parseInt(maxStr, 10) || 0,
-        contributionUgnot: Number.parseInt(cells[4], 10) || 0,
-        bondUgnot: Number.parseInt(cells[5], 10) || 0,
+        contributionUgnot: Number.parseInt(cells[5], 10) || 0,
+        bondUgnot: Number.parseInt(cells[6], 10) || 0,
+        escrowUgnot: Number.parseInt(cells[7], 10) || 0,
         memberCount: Number.parseInt(memCountStr, 10) || 0,
       });
     } else if (section === "scoreboard" && cells.length >= 8) {
@@ -288,22 +297,32 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
   let name = `Circle #${id}`;
   let status: CircleStatus = "OPEN";
   let creator = "";
+  let frequency = "Weekly";
+  let cycleSeconds = 604800;
   let contributionUgnot = 0;
   let bondUgnot = 0;
+  let escrowUgnot = 0;
   let memberCount = 0;
   let maxMembers = 0;
   let currentRound = 0;
-  let roundDeadline: number | null = null;
-  let blocksRemaining: number | null = null;
+  let currentRecipient: string | null = null;
+  let roundStartUnix: number | null = null;
+  let roundDeadlineUnix: number | null = null;
+  let secondsRemaining: number | null = null;
+  const schedule: PayoutScheduleRow[] = [];
   const members: CircleMemberRow[] = [];
   const payouts: PayoutRow[] = [];
 
-  let section: "meta" | "roster" | "payouts" = "meta";
+  let section: "meta" | "schedule" | "roster" | "payouts" = "meta";
 
   for (const line of lines) {
     const titleMatch = line.match(/^#\s+Circle\s+#\d+:\s+(.+)$/);
     if (titleMatch) {
       name = unescapeMarkdownInline(titleMatch[1]);
+      continue;
+    }
+    if (line.startsWith("## Payout Schedule")) {
+      section = "schedule";
       continue;
     }
     if (line.startsWith("## Member Roster")) {
@@ -320,12 +339,21 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
         status = line.replace("- **Status:**", "").trim() as CircleStatus;
       } else if (line.startsWith("- **Creator:**")) {
         creator = line.replace("- **Creator:**", "").trim();
+      } else if (line.startsWith("- **Frequency:**")) {
+        const m = line.match(/\*\*Frequency:\*\*\s+(\w+)\s+\((\d+)s\)/);
+        if (m) {
+          frequency = m[1];
+          cycleSeconds = Number.parseInt(m[2], 10);
+        }
       } else if (line.startsWith("- **Contribution:**")) {
         const m = line.match(/(\d+)\s+ugnot/);
         if (m) contributionUgnot = Number.parseInt(m[1], 10);
       } else if (line.startsWith("- **Bond:**")) {
         const m = line.match(/(\d+)\s+ugnot/);
         if (m) bondUgnot = Number.parseInt(m[1], 10);
+      } else if (line.startsWith("- **Escrow Balance:**")) {
+        const m = line.match(/(\d+)\s+ugnot/);
+        if (m) escrowUgnot = Number.parseInt(m[1], 10);
       } else if (line.startsWith("- **Members:**")) {
         const m = line.match(/(\d+)\/(\d+)/);
         if (m) {
@@ -335,11 +363,16 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
       } else if (line.startsWith("- **Current Round:**")) {
         const m = line.match(/(\d+)\/(\d+)/);
         if (m) currentRound = Number.parseInt(m[1], 10);
-      } else if (line.startsWith("- **Round Deadline:**")) {
-        const m = line.match(/block\s+(\d+)\s+\((\d+)\s+blocks remaining\)/);
+      } else if (line.startsWith("- **Current Recipient:**")) {
+        currentRecipient = line.replace("- **Current Recipient:**", "").trim();
+      } else if (line.startsWith("- **Round Start (Unix):**")) {
+        const m = line.match(/(\d+)/);
+        if (m) roundStartUnix = Number.parseInt(m[1], 10);
+      } else if (line.startsWith("- **Round Deadline (Unix):**")) {
+        const m = line.match(/(\d+)\s+\((\d+)s remaining\)/);
         if (m) {
-          roundDeadline = Number.parseInt(m[1], 10);
-          blocksRemaining = Number.parseInt(m[2], 10);
+          roundDeadlineUnix = Number.parseInt(m[1], 10);
+          secondsRemaining = Number.parseInt(m[2], 10);
         }
       }
       continue;
@@ -348,7 +381,15 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
     if (!line.startsWith("|") || line.includes("|---")) continue;
     const cells = splitMarkdownRow(line);
 
-    if (section === "roster" && cells.length >= 6) {
+    if (section === "schedule" && cells.length >= 4) {
+      if (cells[0] === "Round") continue;
+      schedule.push({
+        round: Number.parseInt(cells[0], 10) || 0,
+        slot: Number.parseInt(cells[1].replace("#", ""), 10) || 0,
+        member: cells[2].replace(/^_|_$/g, ""),
+        status: cells[3] as PayoutScheduleRow["status"],
+      });
+    } else if (section === "roster" && cells.length >= 6) {
       if (cells[0] === "Slot") continue;
       const bondMatch = cells[2].match(/(\d+)/);
       const scoreTierMatch = cells[5].match(/(-?\d+)\s+\(([^)]+)\)/);
@@ -361,14 +402,15 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
         score: scoreTierMatch ? Number.parseInt(scoreTierMatch[1], 10) : 300,
         tier: scoreTierMatch ? scoreTierMatch[2] : "New",
       });
-    } else if (section === "payouts" && cells.length >= 5) {
+    } else if (section === "payouts" && cells.length >= 6) {
       if (cells[0] === "Round") continue;
       payouts.push({
         round: Number.parseInt(cells[0], 10) || 0,
         recipient: cells[1],
         amountUgnot: Number.parseInt(cells[2], 10) || 0,
-        height: Number.parseInt(cells[3], 10) || 0,
-        slashed: Number.parseInt(cells[4], 10) || 0,
+        timestamp: Number.parseInt(cells[3], 10) || 0,
+        height: Number.parseInt(cells[4], 10) || 0,
+        slashed: Number.parseInt(cells[5], 10) || 0,
       });
     }
   }
@@ -378,13 +420,19 @@ export function parseCircleMarkdown(id: number, md: string): CircleDetail | null
     name,
     status,
     creator,
+    frequency,
+    cycleSeconds,
     contributionUgnot,
     bondUgnot,
+    escrowUgnot,
     memberCount,
     maxMembers,
     currentRound,
-    roundDeadline,
-    blocksRemaining,
+    currentRecipient,
+    roundStartUnix,
+    roundDeadlineUnix,
+    secondsRemaining,
+    schedule,
     members,
     payouts,
   };

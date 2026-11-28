@@ -9,6 +9,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -225,7 +226,10 @@ export default function DashboardPage() {
                     <CardTitle className="text-lg leading-snug">
                       {circle.name}
                     </CardTitle>
-                    <CircleStatusBadge status={circle.status} />
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline">{circle.frequency}</Badge>
+                      <CircleStatusBadge status={circle.status} />
+                    </div>
                   </div>
                   <CardDescription className="font-mono text-xs">
                     Circle #{circle.id} · Round {circle.currentRound}/
@@ -257,12 +261,9 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground">Pot Size</div>
+                    <div className="text-xs text-muted-foreground">Escrow</div>
                     <div className="font-mono font-medium tabular-nums">
-                      {formatUgnotToGnot(
-                        circle.contributionUgnot * circle.maxMembers
-                      )}{" "}
-                      GNOT
+                      {formatUgnotToGnot(circle.escrowUgnot)} GNOT
                     </div>
                   </div>
                 </CardContent>

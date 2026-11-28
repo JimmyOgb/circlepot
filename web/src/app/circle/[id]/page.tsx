@@ -2,18 +2,22 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
   CheckCircle2Icon,
+  CheckIcon,
+  CopyIcon,
   ExternalLinkIcon,
   GavelIcon,
   HandCoinsIcon,
   RefreshCwIcon,
+  Share2Icon,
   UserPlusIcon,
   WalletIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,6 +50,8 @@ import {
   callWithdrawBond,
 } from "@/lib/adena";
 import {
+  circleInviteUrl,
+  formatCountdown,
   formatUgnotToGnot,
   gnowebRealmUrl,
   truncateAddress,
@@ -54,14 +60,20 @@ import { fetchCircleDetailLive, type CircleDetail } from "@/lib/onyx-rpc";
 
 function CircleDetailContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const isInvite = searchParams.get("invite") === "1";
   const circleId = Number.parseInt(params.id, 10);
 
   const { address, connect, runTxWithToast } = useWallet();
   const [circle, setCircle] = useState<CircleDetail | null>(null);
   const [blockHeight, setBlockHeight] = useState<number>(0);
+  const [nowUnix, setNowUnix] = useState<number>(() =>
+    Math.floor(Date.now() / 1000)
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   const loadCircle = useCallback(async () => {
     if (!Number.isInteger(circleId) || circleId <= 0) {
@@ -93,20 +105,27 @@ function CircleDetailContent() {
     loadCircle();
   }, [loadCircle]);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowUnix(Math.floor(Date.now() / 1000));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const myMember =
     address && circle
       ? circle.members.find((m) => m.address === address) ?? null
       : null;
 
+  const liveSecondsRemaining =
+    circle?.status === "ACTIVE" && circle.roundDeadlineUnix !== null
+      ? Math.max(0, circle.roundDeadlineUnix - nowUnix)
+      : null;
+
   const isDeadlinePassed =
     circle?.status === "ACTIVE" &&
-    circle.roundDeadline !== null &&
-    blockHeight > circle.roundDeadline;
-
-  const currentRecipient =
-    circle?.status === "ACTIVE" && circle.currentRound > 0
-      ? circle.members[circle.currentRound - 1]?.address ?? null
-      : null;
+    circle.roundDeadlineUnix !== null &&
+    nowUnix > circle.roundDeadlineUnix;
 
   const canJoin =
     circle?.status === "OPEN" &&
@@ -124,6 +143,39 @@ function CircleDetailContent() {
     circle?.status === "COMPLETED" &&
     Boolean(myMember) &&
     (myMember?.bondLockedUgnot ?? 0) > 0;
+
+  const inviteUrl = circle ? circleInviteUrl(circle.id) : "";
+
+  const handleCopyInvite = async () => {
+    if (!inviteUrl) return;
+    await navigator.clipboard.writeText(inviteUrl);
+    setCopiedInvite(true);
+    toast.success("Invite link copied");
+    setTimeout(() => setCopiedInvite(false), 2000);
+  };
+
+  const handleShareInvite = async () => {
+    if (!circle || !inviteUrl) return;
+    const shareText = `Join "${circle.name}" on CirclePot (${formatUgnotToGnot(
+      circle.contributionUgnot
+    )} GNOT ${circle.frequency}, ${circle.maxMembers} members).`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: `CirclePot: ${circle.name}`,
+          text: shareText,
+          url: inviteUrl,
+        });
+        return;
+      } catch {
+        // Fallback to WhatsApp if user cancelled or share unsupported
+      }
+    }
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(
+      `${shareText} ${inviteUrl}`
+    )}`;
+    window.open(waUrl, "_blank", "noopener");
+  };
 
   const handleAction = async (
     actionKey: string,
@@ -149,7 +201,23 @@ function CircleDetailContent() {
           </Link>
         </Button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {circle?.status === "OPEN" && (
+            <>
+              <Button variant="outline" size="sm" onClick={handleCopyInvite}>
+                {copiedInvite ? (
+                  <CheckIcon data-icon="inline-start" />
+                ) : (
+                  <CopyIcon data-icon="inline-start" />
+                )}
+                {copiedInvite ? "Copied" : "Copy Invite Link"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleShareInvite}>
+                <Share2Icon data-icon="inline-start" />
+                Share
+              </Button>
+            </>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -188,22 +256,57 @@ function CircleDetailContent() {
       ) : (
         circle && (
           <>
+            {isInvite && circle.status === "OPEN" && (
+              <Card className="border-primary/40 bg-secondary/40">
+                <CardHeader>
+                  <CardTitle className="text-xl">
+                    You&apos;re Invited to Join This Circle
+                  </CardTitle>
+                  <CardDescription>
+                    {circle.maxMembers - circle.memberCount} of{" "}
+                    {circle.maxMembers} spots remaining ·{" "}
+                    {formatUgnotToGnot(circle.contributionUgnot)} GNOT{" "}
+                    {circle.frequency} contribution ·{" "}
+                    {formatUgnotToGnot(circle.bondUgnot)} GNOT refundable bond.
+                  </CardDescription>
+                </CardHeader>
+                {canJoin && (
+                  <CardContent>
+                    <Button
+                      size="lg"
+                      disabled={pendingAction !== null}
+                      onClick={() =>
+                        handleAction("join", "Join Circle", (caller) =>
+                          callJoinCircle(caller, circle.id, circle.bondUgnot)
+                        )
+                      }
+                    >
+                      <UserPlusIcon data-icon="inline-start" />
+                      Join Circle ({formatUgnotToGnot(circle.bondUgnot)} GNOT
+                      bond)
+                    </Button>
+                  </CardContent>
+                )}
+              </Card>
+            )}
+
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-3xl font-semibold tracking-tight">
                     {circle.name}
                   </h1>
+                  <Badge variant="outline">{circle.frequency}</Badge>
                   <CircleStatusBadge status={circle.status} />
                 </div>
                 <p className="font-mono text-xs text-muted-foreground">
-                  Circle #{circle.id} · Creator {truncateAddress(circle.creator)} ·
-                  Chain height #{blockHeight.toLocaleString("en-US")}
+                  Circle #{circle.id} · Creator {truncateAddress(circle.creator)}{" "}
+                  · Chain height #{blockHeight.toLocaleString("en-US")}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {canJoin && (
+                {canJoin && !isInvite && (
                   <Button
                     disabled={pendingAction !== null}
                     onClick={() =>
@@ -231,7 +334,8 @@ function CircleDetailContent() {
                     }
                   >
                     <HandCoinsIcon data-icon="inline-start" />
-                    Contribute ({formatUgnotToGnot(circle.contributionUgnot)} GNOT)
+                    Contribute ({formatUgnotToGnot(circle.contributionUgnot)}{" "}
+                    GNOT)
                   </Button>
                 )}
 
@@ -261,7 +365,9 @@ function CircleDetailContent() {
                   >
                     <WalletIcon data-icon="inline-start" />
                     {myMember.bondLockedUgnot > 0
-                      ? `Withdraw Bond (${formatUgnotToGnot(myMember.bondLockedUgnot)} GNOT)`
+                      ? `Withdraw Bond (${formatUgnotToGnot(
+                          myMember.bondLockedUgnot
+                        )} GNOT)`
                       : "Bond Withdrawn"}
                   </Button>
                 )}
@@ -277,19 +383,24 @@ function CircleDetailContent() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-muted-foreground">
-                  Pot: {formatUgnotToGnot(circle.contributionUgnot * circle.maxMembers)} GNOT
+                  Pot:{" "}
+                  {formatUgnotToGnot(
+                    circle.contributionUgnot * circle.maxMembers
+                  )}{" "}
+                  GNOT ({circle.frequency})
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardDescription>Security Bond</CardDescription>
+                  <CardDescription>Escrow Balance</CardDescription>
                   <CardTitle className="font-mono text-xl tabular-nums">
-                    {formatUgnotToGnot(circle.bondUgnot)} GNOT
+                    {formatUgnotToGnot(circle.escrowUgnot)} GNOT
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-muted-foreground">
-                  Members: {circle.memberCount}/{circle.maxMembers}
+                  Bond: {formatUgnotToGnot(circle.bondUgnot)} GNOT ·{" "}
+                  {circle.memberCount}/{circle.maxMembers} members
                 </CardContent>
               </Card>
 
@@ -303,8 +414,12 @@ function CircleDetailContent() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="font-mono text-xs text-muted-foreground">
-                  {currentRecipient
-                    ? `Recipient: ${truncateAddress(currentRecipient, 7, 5)}`
+                  {circle.currentRecipient
+                    ? `Recipient: ${truncateAddress(
+                        circle.currentRecipient,
+                        7,
+                        5
+                      )}`
                     : circle.status === "COMPLETED"
                     ? "All rounds settled"
                     : "Starts when full"}
@@ -313,24 +428,77 @@ function CircleDetailContent() {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardDescription>Round Deadline</CardDescription>
+                  <CardDescription>Round Countdown</CardDescription>
                   <CardTitle className="font-mono text-xl tabular-nums">
-                    {circle.status === "ACTIVE" && circle.roundDeadline !== null
-                      ? isDeadlinePassed
-                        ? "Deadline passed"
-                        : `${circle.blocksRemaining ?? 0} blocks`
+                    {liveSecondsRemaining !== null
+                      ? formatCountdown(liveSecondsRemaining)
                       : "—"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="font-mono text-xs text-muted-foreground">
-                  {circle.roundDeadline !== null
-                    ? `Target block #${circle.roundDeadline.toLocaleString("en-US")}`
+                  {circle.roundDeadlineUnix !== null
+                    ? `Due ${new Date(
+                        circle.roundDeadlineUnix * 1000
+                      ).toLocaleString()}`
                     : "Not active"}
                 </CardContent>
               </Card>
             </section>
 
             <Separator />
+
+            <section className="flex flex-col gap-3">
+              <h2 className="text-xl font-semibold tracking-tight">
+                Payout Rotation Schedule
+              </h2>
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Round</TableHead>
+                        <TableHead>Slot</TableHead>
+                        <TableHead>Recipient Address</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {circle.schedule.map((row) => (
+                        <TableRow key={row.round}>
+                          <TableCell className="font-mono">
+                            Round {row.round}
+                          </TableCell>
+                          <TableCell className="font-mono">#{row.slot}</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {row.member === "Open Slot" ? (
+                              <span className="text-muted-foreground">
+                                Open Slot
+                              </span>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                {truncateAddress(row.member, 10, 6)}
+                                {address === row.member && (
+                                  <Badge variant="secondary">You</Badge>
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {row.status === "Paid Out" ? (
+                              <Badge variant="secondary">Paid Out</Badge>
+                            ) : row.status === "Up Next" ? (
+                              <Badge variant="default">Up Next</Badge>
+                            ) : (
+                              <Badge variant="outline">{row.status}</Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </section>
 
             <section className="flex flex-col gap-3">
               <h2 className="text-xl font-semibold tracking-tight">
