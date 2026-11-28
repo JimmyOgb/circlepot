@@ -1,0 +1,20 @@
+# Dependencies & build artifacts
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+web/.vercel/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+*.seed
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.log
