@@ -138,6 +138,25 @@ gno test -v ./gno/p/creditscore ./gno/r/circlepot_v2
 
 ---
 
+## What's Next: Path to Sustainable Adoption
+
+Rotational savings circles (*Ajo / Esusu / Tontine*) already have proven offline demand and willingness to pay: traditional collectors (*Alajo* or group admins) typically charge roughly 3% (often one day's contribution in a 30-day cycle) or a flat coordination fee. Moving CirclePot from hackathon testnet to everyday real-world use focuses on four concrete milestones:
+
+1. **Sustainable Protocol Economics (No Token Required):**
+   - **Per-Payout Coordination Fee (Consumer):** Introduce an optional, transparent protocol fee (e.g., 0.5%–1% deducted automatically on payout claim), undercutting traditional ~3% offline collector fees while funding ongoing infrastructure.
+   - **Portable Reputation Bridge (B2B / Ecosystem):** Expand `p/creditscore` so verified multi-round repayment histories (e.g., 6–12 consecutive on-time rounds) can be queried by other Gno realms, micro-lenders, or undercollateralized DeFi credit protocols via an on-chain verification interface.
+
+2. **Social-Trust Gating & Capital Efficiency:**
+   - Requiring full 100% collateral defeats the purpose of a ROSCA for capital-constrained savers. Next iterations will pair invite-only social circles (friends, coworkers, diaspora groups) with tiered `p/creditscore` bond reductions—lowering required security bonds for members with proven on-chain repayment history.
+
+3. **Stable-Value & Low-Friction Onboarding:**
+   - Everyday savers plan around rent, school fees, and inventory in stable value rather than volatile native tokens. Next steps include supporting GRC-20 stablecoin pots alongside gas-abstracted or streamlined fiat-to-stablecoin on/off-ramps so members can join a circle with the same ease as a bank transfer.
+
+4. **Mainnet Readiness & Realm Upgrades:**
+   - Formalize multi-round dispute/grace-period tuning, automated round reminders, and Gno.land mainnet deployment once `onyx-1` transitions.
+
+---
+
 ## Local Setup & Deployment Commands
 
 ### 1. Run Gno Package & Realm Tests
