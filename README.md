@@ -1,34 +1,67 @@
 # CirclePot — Bond-Backed On-Chain Ajo & Rotating Savings on Gno.land
 
-CirclePot brings traditional community rotating savings (*Ajo / Esusu / Tanda / ROSCA*) on-chain with automated `ugnot` realm escrow, bond-backed default protection, and deterministic payout rotation schedules. Every payment, slash, and completed cycle builds portable on-chain reputation in `p/creditscore`—zero mocks, zero simulations, 100% live on `onyx-1`.
+**Programmable `ugnot` escrow, automatic bond slashing, and portable on-chain credit scores for community rotating savings.**
 
----
-
-## Watch Demo Video
+CirclePot brings traditional *Ajo / Esusu / Tanda* rotating savings circles on-chain using Gno.land realms (`r/circlepot_v2`) so funds sit in deterministic realm escrow rather than a single organizer's pocket. Every on-time contribution, slash, and completed cycle updates a portable `[0, 1000]` reputation profile in `p/creditscore`—zero mocks, zero simulations, 100% live on `onyx-1`.
 
 [![Watch CirclePot Demo](https://img.youtube.com/vi/5selBAqhac4/maxresdefault.jpg)](https://youtu.be/5selBAqhac4)
 
-> **2-Minute Walkthrough:** Live creation, `?invite=1` sharing, Adena Wallet signing, `onyx-1` on-chain settlement, and native `gnoweb` verification — [Watch on YouTube](https://youtu.be/5selBAqhac4).
+### Live Verification Table
 
----
-
-## Live Verification Links
-
-Judges can verify every surface—live UI, realm state, transaction history, and reusable package—in under 30 seconds:
-
-| Surface | Verification Link / Details |
+| Surface | Verified Link / On-Chain Reference |
 |---|---|
+| **Live App (Vercel)** | [https://circlepot-wheat.vercel.app](https://circlepot-wheat.vercel.app) (`/` Landing · `/app` Workspace · `/circle/1` Live Circle) |
+| **Live Realm (`gnoweb`)** | [https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2](https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2) (Block `#1478287`, TX [`XgfIYPqlMVPzY/fYLoJZnp1E9ky7BaKjynTnFPB/jik=`](https://gnoscan.io/transactions/details?txhash=XgfIYPqlMVPzY%2FfYLoJZnp1E9ky7BaKjynTnFPB%2Fjik%3D&chainId=onyx-1)) |
+| **Reusable Package (`p/creditscore`)** | `gno.land/p/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/creditscore` (Block `#1477651`, TX [`3V8MQNZsW0726aEDAht4O29BbS0pgx8GTzz+SDsYcjs=`](https://gnoscan.io/transactions/details?txhash=3V8MQNZsW0726aEDAht4O29BbS0pgx8GTzz%2BSDsYcjs%3D&chainId=onyx-1)) |
 | **Demo Video** | [https://youtu.be/5selBAqhac4](https://youtu.be/5selBAqhac4) |
-| **Live Web App (Vercel)** | [https://circlepot-wheat.vercel.app](https://circlepot-wheat.vercel.app) |
-| **Live Realm (`gnoweb`)** | [https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2](https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2) (Block `1478287`, TX [`XgfIYPqlMVPzY/fYLoJZnp1E9ky7BaKjynTnFPB/jik=`](https://gnoscan.io/transactions/details?txhash=XgfIYPqlMVPzY%2FfYLoJZnp1E9ky7BaKjynTnFPB%2Fjik%3D&chainId=onyx-1)) |
-| **Reusable Package (`p/creditscore`)** | `gno.land/p/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/creditscore` (Block `1477651`, TX [`3V8MQNZsW0726aEDAht4O29BbS0pgx8GTzz+SDsYcjs=`](https://gnoscan.io/transactions/details?txhash=3V8MQNZsW0726aEDAht4O29BbS0pgx8GTzz%2BSDsYcjs%3D&chainId=onyx-1)) |
 | **Network** | Gno.land Onyx Testnet (`onyx-1`) · RPC `https://rpc.onyx.testnets.gno.land:443` |
 
 ---
 
-## The Real-World Problem & Why Gno.land
+## How Judges Can Test CirclePot (Zero-Friction & Full On-Chain)
 
-Hundreds of millions of people rely on informal rotating savings circles (*Ajo* / *Esusu* / *Tanda* / *Susu*) to pool capital without banks, yet offline coordination breaks down when trust is tested.
+Choose any of the three tracks below to verify CirclePot in under 2 minutes.
+
+### Track A — Wallet-Free Live Verification (60 Seconds, No Setup Required)
+
+1. Open [https://circlepot-wheat.vercel.app/](https://circlepot-wheat.vercel.app/) and inspect the **Live Realm Telemetry** card—confirm it pulls live `onyx-1` state via `vm/qrender` (Circle #1 `Ajo`, `10,000,000 ugnot` locked escrow, live block height).
+2. Click **Verify on gnoweb ↗** ([`r/circlepot_v2`](https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2)) and confirm the exact same live Circle #1 (`Ajo`, `OPEN`, Daily, Round `0/5`, `1/5` members, `10 GNOT` bond/contribution) renders natively on-chain.
+3. Click **Launch App** (`/app`) to browse active circles, then open the shareable invite link [https://circlepot-wheat.vercel.app/circle/1?invite=1](https://circlepot-wheat.vercel.app/circle/1?invite=1) to inspect the **You're Invited** banner, payout rotation schedule, and countdown timer.
+4. Test mobile responsiveness (`390x844` viewport) across `/`, `/app`, and `/circle/1`.
+
+### Track B — Live On-Chain Transaction Test (With Adena Wallet on `onyx-1`)
+
+1. Open [https://circlepot-wheat.vercel.app/app](https://circlepot-wheat.vercel.app/app) and connect [Adena Wallet](https://adena.app) switched to `onyx-1` (funded via the Onyx testnet faucet).
+2. Click **Open a Circle**, choose **Daily / Weekly / Monthly** cadence, set contribution + security bond (`bondUgnot >= contributionUgnot`), review the live **Ajo Summary Preview**, and sign the `MsgCall` transaction.
+3. Confirm the new circle appears immediately on `/app` and natively on [`gnoweb`](https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2).
+4. Copy the generated `?invite=1` link and join or contribute from a second account to observe live escrow and rotation updates.
+
+### Track C — Local Contract & Unit Test Verification (30 Seconds)
+
+```bash
+git clone https://github.com/JimmyOgb/circlepot.git
+cd circlepot
+gno test -v ./gno/p/creditscore ./gno/r/circlepot_v2
+```
+
+**Expected output:** `10/10` tests passing — `gno/p/creditscore` (`6/6` passing) and `gno/r/circlepot_v2` (`4/4` passing).
+
+---
+
+## Rubric Alignment Snapshot (Why CirclePot Stands Out)
+
+| Judging Criterion | How CirclePot Delivers |
+|---|---|
+| **Technical Quality** | Split composable architecture (`p/creditscore` + `r/circlepot_v2`), `10/10` passing `gno test` suites, `0` RED/YELLOW audit findings (EOA payment guards via `cur.Previous().IsUserCall()`, CEI settlement, `chain/markdown.EscapeInline` render sanitization), and zero-mock `vm/qrender` frontend. |
+| **User Appeal** | Familiar real-world *Ajo / Esusu* mental model, one-click `?invite=1` onboarding, mobile-verified (`390x844`, `0` horizontal overflow), and live lump-sum payout preview before signing. |
+| **Creativity & Composability** | Any Gno realm can import `p/creditscore` to read or update portable member reliability tiers (`New`, `Reliable`, `Trusted`, `Elder`) without rebuilding reputation logic. |
+| **Docs & Demo** | Sub-2-minute narrated live demo, 3-track judge testing guide, and direct `gnoweb` state parity. |
+
+---
+
+## The Problem & Why Gno.land
+
+Hundreds of millions of people rely on informal rotating savings circles (*Ajo / Esusu / Tanda / Susu*) to pool capital without banks, yet offline coordination breaks down when trust is tested.
 
 | Dimension | Traditional Offline Ajo | CirclePot on Gno.land (`onyx-1`) |
 |---|---|---|
@@ -40,7 +73,7 @@ Hundreds of millions of people rely on informal rotating savings circles (*Ajo* 
 
 ---
 
-## Architecture & Composability
+## Architecture & Composability (`p/creditscore` + `r/circlepot_v2`)
 
 CirclePot separates its UI, stateful escrow realm, and pure reputation library into three clean layers:
 
@@ -105,39 +138,6 @@ gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2.GetCreditScore(
 
 ---
 
-## How It Works
-
-1. **Connect Adena Wallet on `onyx-1`:** Open [https://circlepot-wheat.vercel.app](https://circlepot-wheat.vercel.app) and click **Connect Adena** in the header to switch to `onyx-1` and load your live `ugnot` balance and `p/creditscore` standing.
-2. **Open a Circle:** Choose **Daily**, **Weekly**, or **Monthly** cadence, set the fixed round contribution (`GNOT`), security bond (`GNOT` >= contribution), and member count (`2–30`), and review the live **lump-sum payout preview** before signing `CreateCircle`.
-3. **Share the One-Click `?invite=1` Link:** Copy the generated invite URL (`/circle/<id>?invite=1`) so invited members see the highlighted terms, remaining slots, and **Join Circle** CTA immediately. Once all slots fill, Round 1 starts automatically.
-4. **Contribute, Track Rotation & Verify on `gnoweb`:** Contribute each round, follow the live **Payout Rotation Schedule** and **Round Countdown**, call **Slash & Settle** if a deadline passes with unpaid members, withdraw your unslashed bond on completion, and verify identical state natively on [`gnoweb`](https://onyx.testnets.gno.land/r/g1pqdalu3ajmldwcd7jt67g03uwwaku8xmz0t56e/circlepot_v2).
-
----
-
-## Security, Testing & Verification
-
-### Passing `gno test` Suites (`10/10` Passing)
-
-- **`gno/p/creditscore` (`6/6` passing):**
-  - `TestNewAddressDefaults`, `TestTierProgression`, `TestLateAndSlashResetStreakAndClamp`, `TestMaxScoreClampAndOverflowSafety`, `TestInvalidAddressPanicsOnWrite`, `TestIterateDeterministicOrder`
-- **`gno/r/circlepot_v2` (`4/4` passing):**
-  - `TestFrequencyCreationAndValidation`, `TestFullRotatingPayoutsToCompletion`, `TestSlashAndSettleAfterDailyDeadline`, `TestPaymentGuardRejectsNonEOA`
-
-Run the full Gno test suite locally in seconds:
-
-```bash
-gno test -v ./gno/p/creditscore ./gno/r/circlepot_v2
-```
-
-### Security Audit (`0 RED` / `0 YELLOW` Findings)
-
-- **EOA Payment Guards:** `CreateCircle`, `JoinCircle`, and `Contribute` enforce `cur.Previous().IsUserCall()` before reading `unsafe.OriginSend()` or mutating realm state.
-- **Checks-Effects-Interactions (CEI):** `settleRound` and `WithdrawBond` finalize all state updates (`BondLocked`, `BondWithdrawn`, `HasReceived`, `Payouts`, `Status`) prior to `banker.SendCoins`.
-- **Realm Encapsulation:** `settleRound` enforces `cur.IsCurrent()`, all `avl.Tree` / `Tracker` instances remain unexported, and `GetCircle` / `GetCreditProfile` return value/deep copies.
-- **Render Sanitization:** Dynamic `path` and circle `Name` strings are escaped with `chain/markdown.EscapeInline` before rendering in `gnoweb`.
-
----
-
 ## What's Next: Path to Sustainable Adoption
 
 Rotational savings circles (*Ajo / Esusu / Tontine*) already have proven offline demand and willingness to pay: traditional collectors (*Alajo* or group admins) typically charge roughly 3% (often one day's contribution in a 30-day cycle) or a flat coordination fee. Moving CirclePot from hackathon testnet to everyday real-world use focuses on four concrete milestones:
@@ -157,15 +157,7 @@ Rotational savings circles (*Ajo / Esusu / Tontine*) already have proven offline
 
 ---
 
-## Local Setup & Deployment Commands
-
-### 1. Run Gno Package & Realm Tests
-
-```bash
-gno test -v ./gno/p/creditscore ./gno/r/circlepot_v2
-```
-
-### 2. Run the Next.js Frontend (`web/`)
+## Local Frontend Setup
 
 ```bash
 cd web
@@ -173,9 +165,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` with [Adena Wallet](https://adena.app) connected to `onyx-1`.
-
-### 3. Verify Production Frontend Build
+Open `http://localhost:3000` with [Adena Wallet](https://adena.app) connected to `onyx-1`. To verify the production build:
 
 ```bash
 cd web
