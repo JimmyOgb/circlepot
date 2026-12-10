@@ -100,7 +100,7 @@ async function LiveRealmTelemetry() {
     : null;
 
   return (
-    <aside className="rounded-xl border border-[#E2DACB] bg-white p-5 shadow-xs lg:col-span-5">
+    <aside className="min-w-0 rounded-xl border border-[#E2DACB] bg-white p-5 shadow-xs lg:col-span-5">
       <div className="flex items-center justify-between gap-2 border-b border-[#EFEAE0] pb-3.5">
         <div className="flex items-center gap-2">
           <span
@@ -118,7 +118,7 @@ async function LiveRealmTelemetry() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 py-4">
-        <div className="rounded-lg bg-[#FAF7F2] p-3.5">
+        <div className="min-w-0 rounded-lg bg-[#FAF7F2] p-3.5">
           <div className="text-xs text-[#1C1917]/65">Live Circles</div>
           <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#1C1917]">
             {circleCount !== null ? circleCount : "—"}
@@ -130,7 +130,7 @@ async function LiveRealmTelemetry() {
           </div>
         </div>
 
-        <div className="rounded-lg bg-[#FAF7F2] p-3.5">
+        <div className="min-w-0 rounded-lg bg-[#FAF7F2] p-3.5">
           <div className="text-xs text-[#1C1917]/65">Escrow Locked</div>
           <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#0F5132]">
             {totalEscrowUgnot !== null
@@ -146,9 +146,9 @@ async function LiveRealmTelemetry() {
       </div>
 
       <div className="flex flex-col gap-2.5 border-t border-[#EFEAE0] pt-3.5 font-mono text-xs">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-3">
           <span className="shrink-0 text-[#1C1917]/60">Realm</span>
-          <span className="break-all text-right text-[#1C1917]">
+          <span className="min-w-0 break-all text-right text-[#1C1917]">
             {CIRCLEPOT_REALM_PATH}
           </span>
         </div>
@@ -177,8 +177,8 @@ async function LiveRealmTelemetry() {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-[#EFEAE0] pt-3 text-xs">
-        <span className="truncate font-mono text-[11px] text-[#1C1917]/55">
+      <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[#EFEAE0] pt-3 text-xs">
+        <span className="min-w-0 break-all font-mono text-[11px] text-[#1C1917]/55">
           {CREDITSCORE_PKG_PATH}
         </span>
         <a
@@ -197,7 +197,7 @@ async function LiveRealmTelemetry() {
 
 function LiveRealmTelemetrySkeleton() {
   return (
-    <aside className="rounded-xl border border-[#E2DACB] bg-white p-5 shadow-xs lg:col-span-5">
+    <aside className="min-w-0 rounded-xl border border-[#E2DACB] bg-white p-5 shadow-xs lg:col-span-5">
       <div className="flex items-center justify-between gap-2 border-b border-[#EFEAE0] pb-3.5">
         <div className="flex items-center gap-2">
           <span className="size-2 animate-pulse rounded-full bg-[#0F5132]/50" />
@@ -211,12 +211,12 @@ function LiveRealmTelemetrySkeleton() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 py-4">
-        <div className="rounded-lg bg-[#FAF7F2] p-3.5">
+        <div className="min-w-0 rounded-lg bg-[#FAF7F2] p-3.5">
           <div className="text-xs text-[#1C1917]/65">Live Circles</div>
           <div className="mt-2 h-7 w-12 animate-pulse rounded bg-[#EFEAE0]" />
           <div className="mt-2 h-3 w-20 animate-pulse rounded bg-[#EFEAE0]" />
         </div>
-        <div className="rounded-lg bg-[#FAF7F2] p-3.5">
+        <div className="min-w-0 rounded-lg bg-[#FAF7F2] p-3.5">
           <div className="text-xs text-[#1C1917]/65">Escrow Locked</div>
           <div className="mt-2 h-7 w-16 animate-pulse rounded bg-[#EFEAE0]" />
           <div className="mt-2 h-3 w-20 animate-pulse rounded bg-[#EFEAE0]" />
@@ -224,9 +224,9 @@ function LiveRealmTelemetrySkeleton() {
       </div>
 
       <div className="flex flex-col gap-2.5 border-t border-[#EFEAE0] pt-3.5 font-mono text-xs">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-3">
           <span className="shrink-0 text-[#1C1917]/60">Realm</span>
-          <span className="break-all text-right text-[#1C1917]">
+          <span className="min-w-0 break-all text-right text-[#1C1917]">
             {CIRCLEPOT_REALM_PATH}
           </span>
         </div>
@@ -253,11 +253,11 @@ function LiveRealmTelemetrySkeleton() {
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-col gap-12 pb-8 text-[#1C1917]">
+    <div className="flex flex-col gap-12 overflow-x-hidden pb-8 text-[#1C1917]">
       {/* Above-the-Fold Hero */}
       <section className="grid items-start gap-8 pt-2 lg:grid-cols-12 lg:gap-10">
-        <div className="flex flex-col gap-5 lg:col-span-7">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#0F5132]/20 bg-[#0F5132]/8 px-3.5 py-1 font-mono text-[11px] font-medium tracking-wide text-[#0F5132]">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
+          <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-2 rounded-full border border-[#0F5132]/20 bg-[#0F5132]/8 px-3.5 py-1 font-mono text-[11px] font-medium tracking-wide text-[#0F5132]">
             <span className="size-1.5 rounded-full bg-[#0F5132]" />
             LIVE ON GNO.LAND ONYX-1 · REALM ESCROW + P/CREDITSCORE
           </div>
@@ -313,7 +313,7 @@ export default function LandingPage() {
         aria-label="Traditional Offline Ajo vs CirclePot on Gno.land"
         className="grid gap-4 md:grid-cols-2"
       >
-        <div className="rounded-xl border border-[#C8553D]/25 bg-[#FAF7F2] p-5">
+        <div className="min-w-0 rounded-xl border border-[#C8553D]/25 bg-[#FAF7F2] p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#C8553D]">
             <ShieldAlertIcon className="size-4 shrink-0" />
             <span>Traditional Offline Ajo</span>
@@ -324,7 +324,7 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#0F5132]/25 bg-white p-5">
+        <div className="min-w-0 rounded-xl border border-[#0F5132]/25 bg-white p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#0F5132]">
             <ShieldCheckIcon className="size-4 shrink-0" />
             <span>CirclePot on Gno.land</span>
@@ -366,7 +366,7 @@ export default function LandingPage() {
           {WALKTHROUGH_STEPS.map((item) => (
             <div
               key={item.step}
-              className="flex flex-col gap-3 rounded-xl border border-[#E2DACB] bg-white p-5"
+              className="flex min-w-0 flex-col gap-3 rounded-xl border border-[#E2DACB] bg-white p-5"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center rounded-md bg-[#FAF7F2] px-2.5 py-1 font-mono text-xs font-semibold text-[#0F5132] ring-1 ring-[#0F5132]/20">
